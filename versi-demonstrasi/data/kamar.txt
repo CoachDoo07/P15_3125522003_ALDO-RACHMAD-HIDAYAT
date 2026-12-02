@@ -1,0 +1,5 @@
+K01|Single|500000|true
+K02|Double|750000|false
+K03|Single|500000|false
+K04|VIP|1200000|false
+K05|VIP|1500000|false

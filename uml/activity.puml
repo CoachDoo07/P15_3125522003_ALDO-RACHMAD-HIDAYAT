@@ -1,0 +1,94 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+
+title ACTIVITY DIAGRAM - SIKOS (ALUR OPERASI, ATOMIC ROLLBACK KHUSUS JALUR GAGAL & PROTEKSI STATE)
+footer Aldo Rachmad Hidayat | NRP 3125522003 | D3 Teknik Informatika — PENS PSDKU Sumenep
+
+start
+:Mulai Aplikasi Desktop (Main.java);
+:Inisialisasi Look & Feel Nimbus & Font SansSerif;
+:Deteksi Path Berkas Fisik via SiKosPath;
+:Inisialisasi SiKosController (Kos Baru & PemilikKos Ilham);
+
+if (Berkas data/kamar.txt & data/penyewa.txt Ditemukan?) then (Ya)
+  :Eksekusi autoLoad();
+  :SiKosRepository.muat() ke Koleksi Sementara;
+  if (Format Berkas & Konsistensi Dua Arah Valid?) then (Valid 100%)
+    :Atomic State Swap ke Memori Aktif;
+    :Status: Data Berhasil Dimuat;
+  else (Format Rusak / Referensi Fiktif)
+    #ffdddd:Atomic Rollback Terpicu:
+    Batalkan Swap, Pertahankan State Aman,
+    Tampilkan Peringatan Error di UI;
+    :Mulai dengan Koleksi Kos Kosong;
+  endif
+else (Tidak Ditemukan)
+  :Mulai dengan Koleksi Kos Kosong;
+endif
+
+:Tampilkan MainFrame (Jendela Swing 1000x680);
+
+repeat
+  :Pengguna Memilih Tab / Menu Aksi;
+  
+  if (Operasi Tambah / Sewa / Bayar / Checkout / Hapus?) then (Aksi Bisnis)
+    :Input Data pada Form / Pilih Baris Tabel;
+    :Validasi Class Invariant & Aturan Bisnis;
+    if (Validasi Lolos?) then (Sukses)
+      :Mutasi Objek Domain di Memori;
+      :Tandai State: berubah = true;
+      :Update Badge: [Belum Disimpan] (Merah);
+      :Tampilkan Pesan Sukses Hijau;
+    else (Data Ilegal / Melanggar Aturan)
+      :Tangkap Custom Checked Exception;
+      :Tampilkan Dialog Pesan Error Merah;
+      :State Memori Tetap Aman (Tidak Berubah);
+    endif
+
+  elseif (Aksi Simpan Data Ctrl+S / Menu File?) then (Simpan)
+    :SiKosRepository.simpan();
+    :Tulis data/kamar.txt & data/penyewa.txt (UTF-8);
+    :Reset Dirty Flag: berubah = false;
+    :Update Badge: [Tersimpan] (Hijau);
+    :Tampilkan Pesan Sukses Hijau;
+
+  elseif (Aksi Reset ke Data Contoh?) then (Reset)
+    :Tampilkan Konfirmasi Dialog;
+    if (Pengguna Konfirmasi?) then (Ya)
+      :Salin data-contoh/ ke data/;
+      :Muat Ulang Koleksi Bersih;
+      :Reset Flag berubah = false;
+    else (Batal)
+      :Pertahankan Data Saat Ini;
+    endif
+
+  elseif (Aksi Muat Ulang / Keluar Aplikasi?) then (Muat / Keluar)
+    if (controller.isBerubah() == true?) then (Ada Perubahan)
+      :Tampilkan Dialog Proteksi: Ketik 'YA';
+      if (Input Pengguna == 'YA'?) then (Konfirmasi Setuju)
+        if (Aksi Keluar?) then (Keluar)
+          :Tutup Jendela & Selesai;
+          stop
+        else (Muat Ulang)
+          :Eksekusi muatUlang() True Atomic Rollback;
+          :Reset Flag berubah = false;
+        endif
+      else (Batal)
+        :Batalkan Operasi, Pertahankan Data;
+      endif
+    else (Tidak Ada Perubahan)
+      if (Aksi Keluar?) then (Keluar)
+        :Tutup Jendela & Selesai;
+        stop
+      else (Muat Ulang)
+        :Eksekusi muatUlang() True Atomic Rollback;
+      endif
+    endif
+  endif
+
+  :Refresh Seluruh Tampilan (Dashboard, Kamar, Penyewa);
+repeat while (Aplikasi Masih Berjalan)
+
+stop
+@enduml

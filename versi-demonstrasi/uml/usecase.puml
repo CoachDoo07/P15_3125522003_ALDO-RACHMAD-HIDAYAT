@@ -1,0 +1,50 @@
+@startuml
+skinparam handwritten false
+skinparam monochrome false
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+
+title USE CASE DIAGRAM - SIKOS (SISTEM INFORMASI KOS)
+footer Aldo Rachmad Hidayat | NRP 3125522003 | D3 Teknik Informatika — PENS PSDKU Sumenep
+
+actor "Pemilik Kos\n(Pengguna)" as Actor
+
+rectangle "Sistem Informasi Kos (SiKos Desktop GUI)" {
+    usecase "UC01: Tampilkan Laporan\n& Dashboard Omset" as UC_Laporan
+    usecase "UC02: Tambah Kamar Baru" as UC_TambahKamar
+    usecase "UC03: Tampilkan & Cari Kamar\n(Persis & Substring)" as UC_CariKamar
+    usecase "UC04: Hapus Kamar Kosong" as UC_HapusKamar
+    usecase "UC05: Daftarkan Penyewa\nke Kamar Tersedia" as UC_DaftarPenyewa
+    usecase "UC06: Bayar Tagihan Sewa" as UC_BayarTagihan
+    usecase "UC07: Check-Out Hunian" as UC_CheckOut
+    usecase "UC08: Hapus Riwayat Penyewa" as UC_HapusPenyewa
+    usecase "UC09: Simpan Data ke File\n(kamar.txt & penyewa.txt)" as UC_Simpan
+    usecase "UC10: Muat Ulang Data\n(True Atomic Rollback)" as UC_Muat
+
+    usecase "«include»\nValidasi Invariant Fail-Fast" as UC_Validasi
+    usecase "«extend»\nTolak Jika Kamar Terisi\n(IllegalStateException)" as UC_TolakKamarTerisi
+    usecase "«extend»\nTolak Jika Belum Lunas\n(TagihanBelumLunasException)" as UC_TolakTagihan
+    usecase "«extend»\nProteksi Unsaved Changes\n(Konfirmasi Ketik 'YA')" as UC_Proteksi
+}
+
+Actor --> UC_Laporan
+Actor --> UC_TambahKamar
+Actor --> UC_CariKamar
+Actor --> UC_HapusKamar
+Actor --> UC_DaftarPenyewa
+Actor --> UC_BayarTagihan
+Actor --> UC_CheckOut
+Actor --> UC_HapusPenyewa
+Actor --> UC_Simpan
+Actor --> UC_Muat
+
+UC_TambahKamar ..> UC_Validasi : «include»
+UC_DaftarPenyewa ..> UC_Validasi : «include»
+UC_BayarTagihan ..> UC_Validasi : «include»
+
+UC_TolakKamarTerisi ..> UC_HapusKamar : «extend»
+UC_TolakTagihan ..> UC_CheckOut : «extend»
+UC_Proteksi ..> UC_Muat : «extend»
+
+@enduml

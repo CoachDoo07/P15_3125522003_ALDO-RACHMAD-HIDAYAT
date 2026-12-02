@@ -1,0 +1,90 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam BoxPadding 10
+autonumber "<b>[00]</b>"
+
+title SEQUENCE DIAGRAM - SIKOS (OPERASI LENGKAP & ATOMIC ROLLBACK)
+footer Aldo Rachmad Hidayat | NRP 3125522003 | D3 Teknik Informatika — PENS PSDKU Sumenep
+
+actor ":PemilikKos" as User
+boundary ":KamarPanel" as View
+control ":SiKosController" as Ctrl
+entity ":Kos" as KosModel
+entity ":Kamar" as KamarEntity
+control ":SiKosRepository" as Repo
+database "File (Disk)" as Disk
+
+== Skenario 1: Tambah Kamar K01 & Cari ==
+User -> View: Input nomor "K01", tipe "Single", harga "500000"
+User -> View: Klik tombol [Tambah Kamar]
+View -> Ctrl: tambahKamar("K01", "Single", "500000")
+Ctrl -> KamarEntity**: new Kamar("K01", "Single", 500000)
+note right of KamarEntity: Invariant Fail-Fast divalidasi
+Ctrl -> KosModel: tambahKamar(kamar)
+KosModel -> KosModel: cariKamar("K01")
+KosModel --> Ctrl: Sukses ditambahkan
+Ctrl -> Ctrl: setBerubah(true)
+Ctrl --> View: Selesai
+View --> User: Pesan Status Hijau: Kamar K01 berhasil ditambahkan
+
+User -> View: Ketik "k01" & klik [Cari Persis]
+View -> Ctrl: getKos().cariKamar("k01")
+Ctrl -> KosModel: cariKamar("k01")
+KosModel --> Ctrl: return Kamar K01
+Ctrl --> View: return Kamar K01
+View --> User: Tabel menampilkan baris Kamar K01
+
+== Skenario 2: Simpan Data ke Berkas ==
+User -> View: Tekan Ctrl+S / Menu Simpan Data
+View -> Ctrl: simpan()
+Ctrl -> Repo: simpan(kos, pathKamar, pathPenyewa)
+Repo -> Disk: Tulis kamar.txt & penyewa.txt (UTF-8)
+Disk --> Repo: File berhasil ditulis
+Repo --> Ctrl: Sukses
+Ctrl -> Ctrl: setBerubah(false)
+Ctrl --> View: Sukses simpan
+View --> User: Pesan Status Hijau: Data berhasil disimpan ke disk
+
+== Skenario 3: Tambah K02, Keluar Batal, & Muat Ulang ==
+User -> View: Input "K02", "Double", "750000" & klik Tambah
+View -> Ctrl: tambahKamar("K02", "Double", "750000")
+Ctrl -> KosModel: tambahKamar(new Kamar(...))
+Ctrl -> Ctrl: setBerubah(true)
+Ctrl --> View: Sukses
+View --> User: Status: Kamar K02 ditambahkan (Indikator Merah Aktif)
+
+User -> View: Klik tombol Tutup Jendela [X]
+View -> Ctrl: isBerubah()
+Ctrl --> View: return true
+View -> User: Dialog: Ketik "YA" untuk konfirmasi keluar
+User --> View: Input "TIDAK" (Membatalkan)
+View --> User: Batal keluar, state aplikasi dipertahankan
+
+User -> View: Pilih Menu File -> Muat Ulang Data
+View -> Ctrl: isBerubah()
+Ctrl --> View: return true
+View -> User: Dialog: Ketik "YA" untuk mengabaikan perubahan
+User --> View: Input "YA" (Setuju)
+View -> Ctrl: muatUlang()
+Ctrl -> Repo: muat(kos, pathKamar, pathPenyewa)
+Repo -> Disk: Baca kamar.txt & penyewa.txt
+Disk --> Repo: Data baris berkas
+
+alt Berkas Rusak / Inkonsisten (Simulasi Kegagalan)
+  Repo -> Repo: Validasi gagal pada baris X
+  Repo --x Ctrl: throw IOException("Format kamar.txt salah baris 2")
+  note over KosModel: Objek Kos TIDAK TERSENTUH (Rollback 100%)
+  Ctrl --x View: throw IOException
+  View --> User: Dialog OPERASI FILE GAGAL (Data lama tetap utuh)
+else Berkas 100% Valid (Atomic Replacement)
+  Repo -> Repo: Validasi sintaks & konsistensi 2 arah sukses
+  Repo -> KosModel: gantiData(sementaraKamar, sementaraPenyewa)
+  KosModel --> Repo: Koleksi diperbarui sekaligus
+  Repo --> Ctrl: Sukses muat ulang
+  Ctrl -> Ctrl: setBerubah(false)
+  Ctrl --> View: Sukses
+  View --> User: Pesan Status Hijau: Data berhasil dimuat ulang
+end
+
+@enduml

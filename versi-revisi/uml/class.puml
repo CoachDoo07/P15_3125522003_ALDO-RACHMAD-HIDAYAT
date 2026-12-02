@@ -1,0 +1,225 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam linetype ortho
+
+title CLASS DIAGRAM - SIKOS (ARSITEKTUR LENGKAP JAVA SWING OOP - 23 FILE JAVA)
+footer Aldo Rachmad Hidayat | NRP 3125522003 | D3 Teknik Informatika — PENS PSDKU Sumenep
+
+package "Lapisan Kontrak & Domain Entitas" {
+    interface DapatDicekStatus <<interface>> {
+        + getStatus(): String
+    }
+
+    abstract class Pengguna <<abstract>> {
+        # nama: String
+        # noTelepon: String
+        + Pengguna(nama: String, noTelepon: String)
+        + getNama(): String
+        + getNoTelepon(): String
+        + {abstract} getPeran(): String
+        + toString(): String
+    }
+
+    class PemilikKos {
+        + PemilikKos(nama: String, noTelepon: String)
+        + getPeran(): String
+        + tampilkanLaporan(kos: Kos): String
+    }
+
+    class Penyewa {
+        - idPenyewa: String
+        - kamarDitempati: Kamar
+        - tagihan: Tagihan
+        - aktif: boolean
+        + Penyewa(idPenyewa: String, nama: String, noTelepon: String, kamar: Kamar)
+        + bayarTagihan(jumlah: double): Pembayaran
+        + checkOut(): void
+        + getIdPenyewa(): String
+        + getKamarDitempati(): Kamar
+        + getTagihan(): Tagihan
+        + isAktif(): boolean
+        + getPeran(): String
+        + keCSV(): String
+        + {static} dariCSV(baris: String, mapKamar: Map): Penyewa
+    }
+
+    class Kamar implements DapatDicekStatus {
+        - nomorKamar: String
+        - tipe: String
+        - hargaSewa: double
+        - terisi: boolean
+        + Kamar(nomorKamar: String, tipe: String, hargaSewa: double)
+        + getNomorKamar(): String
+        + getTipe(): String
+        + getHargaSewa(): double
+        + isTerisi(): boolean
+        + setTerisi(terisi: boolean): void
+        + getStatus(): String
+        + keCSV(): String
+        + {static} dariCSV(baris: String): Kamar
+    }
+
+    class Tagihan {
+        - jumlahTagihan: double
+        - jumlahDibayar: double
+        - lunas: boolean
+        + Tagihan(jumlahTagihan: double)
+        + bayar(jumlah: double): void
+        + getSisa(): double
+        + getSisaTagihan(): double
+        + getStatusTagihan(): String
+        + keCSV(): String
+        + {static} dariCSV(baris: String): Tagihan
+    }
+
+    class Pembayaran {
+        - idPenyewa: String
+        - jumlah: double
+        - keterangan: String
+        + Pembayaran(idPenyewa: String, jumlah: double, keterangan: String)
+        + getIdPenyewa(): String
+        + getJumlah(): double
+        + getKeterangan(): String
+    }
+
+    Pengguna <|-- PemilikKos
+    Pengguna <|-- Penyewa
+    Penyewa "1" o-- "1" Kamar : menempati >
+    Penyewa "1" *-- "1" Tagihan : memiliki >
+    Penyewa ..> Pembayaran : menghasilkan >
+}
+
+package "Lapisan Service & Persistensi" {
+    class Kos {
+        - namaKos: String
+        - daftarKamar: List<Kamar>
+        - daftarPenyewa: List<Penyewa>
+        + Kos(namaKos: String)
+        + tambahKamar(kamar: Kamar): void
+        + hapusKamar(nomor: String): boolean
+        + cariKamar(keyword: String, exact: boolean): List<Kamar>
+        + cariKamarByNomor(nomor: String): Kamar
+        + tambahPenyewa(penyewa: Penyewa): void
+        + hapusRiwayatPenyewa(idPenyewa: String): boolean
+        + cariPenyewaByKamar(nomorKamar: String): Penyewa
+        + jumlahKamarTersedia(): int
+        + jumlahKamarTersediaPerTipe(tipe: String): int
+        + hitungPotensiPendapatan(): double
+    }
+
+    class SiKosRepository {
+        - kamarFile: File
+        - penyewaFile: File
+        + SiKosRepository(kamarPath: String, penyewaPath: String)
+        + simpan(kos: Kos): void
+        + muat(): Kos
+    }
+
+    Kos "1" *-- "*" Kamar : mengelola >
+    Kos "1" *-- "*" Penyewa : mengelola >
+    SiKosRepository ..> Kos : memuat & menyimpan >
+}
+
+package "Lapisan Utilitas & Controller" {
+    class SiKosPath {
+        + {static} getKamarPath(): String
+        + {static} getPenyewaPath(): String
+        + {static} getDataDir(): File
+        + {static} getKamarContohPath(): String
+        + {static} getPenyewaContohPath(): String
+    }
+
+    class FormatRupiah {
+        + {static} format(nominal: double): String
+        + {static} format(nominal: long): String
+    }
+
+    class SiKosController {
+        - kos: Kos
+        - pemilikKos: PemilikKos
+        - repository: SiKosRepository
+        - berubah: boolean
+        + SiKosController()
+        + tambahKamar(nomor: String, tipe: String, harga: double): void
+        + hapusKamar(nomor: String): boolean
+        + sewaKamar(id: String, nama: String, telp: String, noKamar: String): void
+        + bayarTagihan(id: String, nominal: double): Pembayaran
+        + checkOut(id: String): void
+        + simpanData(): void
+        + muatUlang(): void
+        + resetKeDataContoh(): void
+        + isBerubah(): boolean
+    }
+
+    SiKosController o-- Kos
+    SiKosController o-- PemilikKos
+    SiKosController o-- SiKosRepository
+    SiKosController ..> SiKosPath : menggunakan >
+    SiKosController ..> FormatRupiah : menggunakan >
+}
+
+package "Lapisan Antarmuka Grafis (Swing GUI)" {
+    class MainFrame {
+        - controller: SiKosController
+        - dashboardPanel: DashboardPanel
+        - kamarPanel: KamarPanel
+        - penyewaPanel: PenyewaPanel
+        - lblStatusBar: JLabel
+        - lblSaveBadge: JLabel
+        + refreshAll(): void
+        + updateSaveBadge(): void
+    }
+
+    class DashboardPanel {
+        - controller: SiKosController
+        + refresh(): void
+    }
+
+    class KamarPanel {
+        - controller: SiKosController
+        - tableModel: KamarTableModel
+        + refresh(): void
+    }
+
+    class PenyewaPanel {
+        - controller: SiKosController
+        - tableModel: PenyewaTableModel
+        + refresh(): void
+    }
+
+    class KamarTableModel {
+        - daftarKamar: List<Kamar>
+    }
+
+    class PenyewaTableModel {
+        - daftarPenyewa: List<Penyewa>
+    }
+
+    class Main {
+        + {static} main(args: String[]): void
+    }
+
+    Main ..> MainFrame : meluncurkan >
+    MainFrame *-- DashboardPanel
+    MainFrame *-- KamarPanel
+    MainFrame *-- PenyewaPanel
+    MainFrame o-- SiKosController
+    KamarPanel *-- KamarTableModel
+    PenyewaPanel *-- PenyewaTableModel
+    DashboardPanel o-- SiKosController
+    KamarPanel o-- SiKosController
+    PenyewaPanel o-- SiKosController
+}
+
+package "Lapisan Custom Checked Exceptions" {
+    class KamarTidakTersediaException <<exception>>
+    class TagihanBelumLunasException <<exception>>
+    class PembayaranTidakCukupException <<exception>>
+}
+
+SiKosController ..> KamarTidakTersediaException : melempar >
+SiKosController ..> TagihanBelumLunasException : melempar >
+SiKosController ..> PembayaranTidakCukupException : melempar >
+@enduml

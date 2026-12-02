@@ -1,0 +1,3 @@
+P01|Budi Santoso|0812-3456-7801|K01|true|500000|0|false
+P02|Siti Aminah|0812-3456-7802|K02|false|750000|750000|true
+P03|Ilham Santoso|0879-5634-9875|K04|true|1200000|1200000|true
