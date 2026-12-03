@@ -143,9 +143,9 @@ public class PenyewaPanel extends JPanel {
         JPanel pnlRight = new JPanel(new BorderLayout(8, 8));
 
         // Toolbar Atas: Filter
-        JPanel pnlToolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 2));
+        JPanel pnlToolbar = new JPanel(new BorderLayout());
         chkHanyaAktif.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        pnlToolbar.add(chkHanyaAktif);
+        pnlToolbar.add(chkHanyaAktif, BorderLayout.CENTER);
         pnlRight.add(pnlToolbar, BorderLayout.NORTH);
 
         // Toolbar Bawah: Tombol Operasi Kontekstual
